@@ -1,0 +1,48 @@
+
+name: Build Virthell Zero Two Icon Pack APK
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "Virthell_ZeroTwo_Nova_Project.zip"
+      - ".github/workflows/build.yml"
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Extract Android project
+        run: |
+          unzip -q Virthell_ZeroTwo_Nova_Project.zip -d project
+          GRADLEW=$(find project -type f -name gradlew | head -n 1)
+          if [ -z "$GRADLEW" ]; then
+            echo "HATA: ZIP içinde gradlew bulunamadı."
+            echo "Bu arşiv doğrudan derlenebilir bir Android projesi olmayabilir."
+            exit 1
+          fi
+          PROJECT_DIR=$(dirname "$GRADLEW")
+          echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
+          chmod +x "$GRADLEW"
+
+      - name: Build APK
+        run: |
+          cd "$PROJECT_DIR"
+          ./gradlew assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Virthell-ZeroTwo-IconPack-APK
+          path: project/**/*.apk
+          if-no-files-found: error
